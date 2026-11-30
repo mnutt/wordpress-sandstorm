@@ -151,6 +151,7 @@ VALUES
    'A post from the old grain.', 'Legacy post', '', 'legacy-post', '', '', '');
 INSERT INTO wp_options (option_name, option_value) VALUES
   ('db_version', '38590'), ('siteurl', 'https://legacy.example.test'), ('home', 'https://legacy.example.test'),
+  ('template', 'twentyseventeen'), ('stylesheet', 'twentyseventeen'),
   ('blogname', 'Legacy test site'), ('blog_charset', 'UTF-8'), ('permalink_structure', '');
 INSERT INTO wp_options (option_name, option_value) VALUES ('date_format', 'F j, Y');
 INSERT INTO wp_options (option_name, option_value) VALUES ('default_category', '1');

@@ -16,6 +16,7 @@ export PATH="$work/sandstorm-310/bin:$PATH"
 
 .sandstorm/build.sh
 # Sign a disposable test package. Embed paths are relative to the manifest.
+install -m 600 /dev/null "$work/keyring"
 app_id=$(spk keygen --quiet --keyring="$work/keyring")
 cd .sandstorm
 manifest=$(mktemp ./ci-pkgdef.XXXXXX.capnp)
