@@ -142,7 +142,7 @@ CREATE INDEX post_name ON wp_posts(post_name);
 CREATE INDEX type_status_date ON wp_posts(post_type,post_status,post_date,ID);
 CREATE INDEX post_parent ON wp_posts(post_parent);
 CREATE INDEX post_author ON wp_posts(post_author);
-INSERT INTO wp_users (ID, user_login, display_name) VALUES (1, 'legacy-author', 'Legacy Author');
+INSERT INTO wp_users (ID, user_login, user_nicename, display_name) VALUES (1, 'legacy-author', 'legacy-author', 'Legacy Author');
 INSERT INTO wp_posts
   (ID, post_author, post_date, post_date_gmt, post_modified, post_modified_gmt,
    post_content, post_title, post_excerpt, post_name, to_ping, pinged, post_content_filtered)
