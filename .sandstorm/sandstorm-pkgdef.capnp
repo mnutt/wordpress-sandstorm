@@ -19,7 +19,7 @@ const pkgdef :Spk.PackageDefinition = (
 
     appTitle = (defaultText = "WordPress"),
 
-    appVersion = 43,  # Increment this for every release.
+    appVersion = 45,  # Increment this for every release.
 
     appMarketingVersion = (defaultText = "7.1.5"),
     # Human-readable representation of appVersion. Should match the way you

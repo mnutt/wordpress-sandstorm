@@ -222,7 +222,10 @@ identity+=(-H 'X-Sandstorm-Session-Id: smoke-session')
 curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' "$origin/wp-admin/post-new.php" > "$work/editor"
 grep -Fq 'window.sandstormPublicSiteUrl = "https:\/\/published.example.test"' "$work/editor"
 curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' "$origin/wp-admin/index.php" > "$work/dashboard"
-curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' "$origin/" > "$work/front"
+landing=$(curl -fsSL "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' -o "$work/landing" -w '%{url_effective}' "$origin/")
+[[ $landing == "$origin/wp-admin/" ]]
+grep -Fq 'id="dashboard-widgets"' "$work/landing"
+curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' "$origin/?s=WordPress" > "$work/front"
 for page in front dashboard editor; do
     grep -q '/grain-path.js' "$work/$page"
 done
@@ -258,6 +261,7 @@ class Widgets(HTMLParser):
 widgets = Widgets()
 widgets.columns, widgets.forms = {}, {}
 widgets.feed(dashboard)
+assert all('dashboard_site_health' not in boxes for boxes in widgets.columns.values())
 assert widgets.columns['side-sortables'][:2] == ['sandstorm-publish', 'sandstorm-domain']
 assert widgets.forms == {'generate_static': 'sandstorm-publish', 'sandstorm_save_domain': 'sandstorm-domain'}
 assert 'value="Regenerate public site"' in dashboard
@@ -542,6 +546,7 @@ curl -fsS "${request[@]}" -H 'X-Sandstorm-Permissions: admin' -d status=private 
 wait_for_snapshot_text "$post_id/index.html" 'Post with missing photo'
 test ! -e "$root/var/www/$page_file"
 # Fail a required page even with a nominally successful but incomplete theme response.
+generated=$(date -u -r "$root/var/www/index.html" '+%Y-%m-%dT%H:%M:%S+00:00')
 cat > "$root/opt/app/read-only-plugins/mu-plugins/render-error.php" <<PHP
 <?php
 add_action('template_redirect', function () {
@@ -555,5 +560,6 @@ grep -Fq "Published post $post_id did not render" "$work/result"
 grep -Fq 'Post with missing photo' "$root/var/www/$post_id/index.html"
 curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' "$origin/wp-admin/" > "$work/failure-dashboard"
 grep -Fq "Published post $post_id did not render" "$work/failure-dashboard"
+grep -Fq "Last generated: <time datetime=\"$generated\"" "$work/failure-dashboard"
 echo 'Package startup, block editor, permissions and static publication passed.'
 SMOKE

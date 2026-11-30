@@ -67,6 +67,15 @@ function auth_redirect() {
         wp_die('This page requires a Sandstorm sharing permission.', '', ['response' => 403]);
     }
 }
+
+add_action('template_redirect', function () {
+    if ($_SERVER['REQUEST_URI'] === '/' && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+        && is_user_logged_in()) {
+        wp_safe_redirect(admin_url());
+        exit;
+    }
+}, 1);
+
 // Sandstorm owns the session, including sign-out.
 add_action('admin_bar_menu', function ($bar) {
     $bar->remove_node('logout');
@@ -387,8 +396,17 @@ function sandstorm_publish_widget() {
         echo '<p role="status"><strong>Public site regenerated.</strong></p>';
     }
     echo '<p>Sandstorm-hosted WordPress public sites are statically generated to keep them secure. The site is automatically regenerated on post publishing and editing. Switching themes or saving theme changes also regenerates the site.</p>';
-    if (!sandstorm_has_public_snapshot()) {
+    $snapshot = sandstorm_public_snapshot_directory();
+    if ($snapshot === null) {
         echo '<p>Use the button below to generate your first public snapshot.</p>';
+    } else {
+        // The exporter writes the homepage on every rebuild, including in older packages.
+        $generated = filemtime($snapshot . '/index.html');
+        if ($generated !== false) {
+            printf('<p>Last generated: <time datetime="%s">%s</time></p>',
+                esc_attr(gmdate('c', $generated)),
+                esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $generated)));
+        }
     }
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
     echo '<input type="hidden" name="action" value="generate_static">';
@@ -553,6 +571,7 @@ add_action('plugins_loaded', function () {
 });
 add_action('wp_dashboard_setup', function () {
     remove_meta_box('dashboard_primary', 'dashboard', 'side');
+    remove_meta_box('dashboard_site_health', 'dashboard', 'normal');
 });
 add_action('plugins_loaded', function () {
     load_textdomain('sandstorm-integration', __DIR__ . '/languages/sandstorm-integration-' . get_locale() . '.mo');
@@ -569,8 +588,16 @@ function sandstorm_remember_editor_address() {
 add_action('wp_after_insert_post', 'sandstorm_remember_editor_address');
 
 // Only an existing public snapshot opts a site into automatic refreshes.
+function sandstorm_public_snapshot_directory() {
+    foreach (['/var/www', '/var/publication-previous'] as $directory) {
+        if (is_file($directory . '/.sandstorm-published')) {
+            return $directory;
+        }
+    }
+    return null;
+}
 function sandstorm_has_public_snapshot() {
-    return is_file('/var/www/.sandstorm-published') || is_file('/var/publication-previous/.sandstorm-published');
+    return sandstorm_public_snapshot_directory() !== null;
 }
 function sandstorm_queue_post_refresh($post) {
     $site_editor_types = ['wp_template', 'wp_template_part', 'wp_navigation', 'wp_block'];

@@ -1,3 +1,9 @@
+## 7.1.5 (package 45)
+- Show when the current public snapshot was generated and remove Site Health Status from the dashboard.
+
+## 7.1.5 (package 44)
+- Open the WordPress dashboard when visiting the grain root.
+
 ## 7.1.5 (package 43)
 - Preserve publishing consent on legacy upgrades, verify published pages during export, report publication errors and missing assets, and recover from incompatible legacy themes.
 
