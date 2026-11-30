@@ -11,5 +11,5 @@ require_once __DIR__ . '/sandstorm/dashboard.php';
 require_once __DIR__ . '/sandstorm/publishing.php';
 
 add_action('plugins_loaded', function () {
-    load_textdomain('sandstorm-integration', __DIR__ . '/languages/sandstorm-integration-' . get_locale() . '.mo');
+    load_muplugin_textdomain('sandstorm-integration', 'languages');
 });

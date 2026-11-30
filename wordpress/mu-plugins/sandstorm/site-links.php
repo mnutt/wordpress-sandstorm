@@ -105,7 +105,7 @@ function sandstorm_post_row_actions($actions, $post) {
         $view = sandstorm_post_view($post);
         $actions['view'] = sandstorm_view_anchor($view);
         if ($view['published']) {
-            $actions['preview'] = '<a href="' . esc_url($view['preview']) . '">Preview</a>';
+            $actions['preview'] = '<a href="' . esc_url($view['preview']) . '">' . esc_html__('Preview') . '</a>';
         }
     }
     return $actions;
@@ -147,8 +147,8 @@ function sandstorm_public_site_url() {
 add_action('admin_post_sandstorm_visit_site', function () {
     $url = sandstorm_public_origin();
     if (!$url) {
-        wp_die('Sandstorm could not provide the public site address. Reopen the grain and try again.',
-            'Public site unavailable', ['response' => 503]);
+        wp_die(esc_html__('Sandstorm could not provide the public site address. Reopen the grain and try again.', 'sandstorm-integration'),
+            esc_html__('Public site unavailable', 'sandstorm-integration'), ['response' => 503]);
     }
     wp_redirect($url);
     exit;
@@ -169,6 +169,10 @@ add_action('admin_bar_menu', function ($bar) {
 
 add_action('admin_enqueue_scripts', function () {
     // Both block editor bundles depend on wp-hooks.
+    wp_localize_script('wp-hooks', 'sandstormEditorLabels', [
+        'regenerate' => __('Regenerate public site', 'sandstorm-integration'),
+        'saved' => __('is saved in WordPress.', 'sandstorm-integration'),
+    ]);
     wp_add_inline_script('wp-hooks', 'window.sandstormPublicSiteUrl = ' .
         wp_json_encode(sandstorm_public_site_url(), JSON_HEX_TAG) . ';', 'before');
 });

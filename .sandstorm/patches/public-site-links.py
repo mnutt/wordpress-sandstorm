@@ -47,6 +47,6 @@ for suffix in (".js", ".min.js"):
           r'permalink:\1(\2).getCurrentPost().sandstorm_view?.url || \1(\2).getPermalink(),isPublished:\3,label:\1(\2).getCurrentPost().sandstorm_view?.label || \4?.labels?.view_item')
     # The save notice can lead publishers directly to the existing rebuild form.
     adapt(r'(\w+)\.push\(\{\s*label:\s*(\w+)\.sandstorm_view\?\.label(.*?)openInNewTab:\s*(?:true|!0)\s*\}\)',
-          r'\1.push({label:\2.sandstorm_view?.label\3openInNewTab:true}, ...(\2.sandstorm_view?.rebuild ? [{label:"Regenerate public site",url:\2.sandstorm_view.rebuild}] : []))')
-    adapt(r'\("is now live\."\)', r'("is saved in WordPress.")')
+          r'\1.push({label:\2.sandstorm_view?.label\3openInNewTab:true}, ...(\2.sandstorm_view?.rebuild ? [{label:window.sandstormEditorLabels?.regenerate || "Regenerate public site",url:\2.sandstorm_view.rebuild}] : []))')
+    adapt(r'\(0,\s*\w+\.__\)\("is now live\."\)', '(window.sandstormEditorLabels?.saved || "is saved in WordPress.")')
     path.write_text(source)

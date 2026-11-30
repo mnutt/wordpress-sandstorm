@@ -13,8 +13,9 @@ if [[ ! -f $root/secret ]]; then
     mv "$root/secret.tmp" "$root/secret"
 fi
 
-version=21
-if [[ ! -f $db || $(cat "$root/package-version" 2>/dev/null || true) != "$version" ]]; then
+# Bump only when existing databases need another migration.
+migration_version=21
+if [[ ! -f $db || $(cat "$root/package-version" 2>/dev/null || true) != "$migration_version" ]]; then
     source_db=$db
     mode=upgrade
     if [[ ! -f $db ]]; then
@@ -65,7 +66,7 @@ if [[ ! -f $db || $(cat "$root/package-version" 2>/dev/null || true) != "$versio
     if [[ -s /var/www/index.html && ! -f /var/www/.sandstorm-published ]]; then
         php8.4 publishing/snapshot-posts.php /var/www --migrate
     fi
-    echo "$version" > "$root/package-version"
+    echo "$migration_version" > "$root/package-version"
 fi
 
 export DB_TYPE=sqlite3 DB_URI=/var/powerboxproxy.sqlite CA_CERT_PATH=/var/certificates/ca-bundle.crt

@@ -41,6 +41,8 @@ legacy=$root/var/wordpress/wp-content/database/.ht.sqlite
 if [[ -e $legacy ]]; then
     original=$(sha256sum "$legacy")
 fi
+# WordPress can briefly hold the database lock while these test queries run.
+sqlite=(sqlite3 -cmd '.timeout 5000')
 run=(chroot --userspec=1000:1000 "$root")
 HTTP_PROXY=http://127.0.0.1:4010 NO_PROXY= "${run[@]}" /bin/bash /opt/app/.sandstorm/launcher.sh > "$work/grain.log" 2>&1 &
 pid=$!
@@ -60,21 +62,24 @@ if [[ ! -e $legacy ]]; then
 fi
 if [[ -e $legacy ]]; then
     [[ $(sha256sum "$legacy") == "$original" ]]
-    missing=$(sqlite3 "$root/var/wordpress/site.sqlite" "ATTACH '$legacy' AS old;
+    missing=$("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "ATTACH '$legacy' AS old;
         SELECT count(*) FROM (SELECT ID, post_author, post_content FROM old.wp_posts
         EXCEPT SELECT ID, post_author, post_content FROM main.wp_posts);")
     [[ $missing == 0 ]]
 fi
 if [[ -f $root/var/wordpress/wp-content/themes/incompatible-fixture/functions.php ]]; then
     grep -Fq 'Legacy theme failed its homepage check' "$work/grain.log"
-    [[ $(sqlite3 "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='stylesheet'") == sandstorm-recovery-* ]]
-    [[ $(sqlite3 "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='sandstorm_legacy_theme'") == *incompatible-fixture* ]]
+    [[ $("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='stylesheet'") == sandstorm-recovery-* ]]
+    [[ $("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='sandstorm_legacy_theme'") == *incompatible-fixture* ]]
     test ! -e "$root/var/www/.sandstorm-published"
 fi
 identity=(-H 'X-Sandstorm-User-Id: 1234567890abcdef1234567890abcdef' -H 'X-Sandstorm-Username: Test')
 # Observe requests that the production filters would pass to the proxy, without using the network.
 cat > "$root/opt/app/wordpress/mu-plugins/observe-directory.php" <<'PHP'
 <?php
+if (isset($_GET['test_locale'])) {
+    add_filter('pre_determine_locale', static fn() => $_GET['test_locale']);
+}
 add_filter('pre_http_request', function ($response, $args, $url) {
     if ($response !== false || wp_parse_url($url, PHP_URL_HOST) !== 'api.wordpress.org') {
         return $response;
@@ -90,6 +95,15 @@ add_filter('pre_http_request', function ($response, $args, $url) {
 }, PHP_INT_MAX, 3);
 PHP
 admin=("${identity[@]}" -H 'X-Sandstorm-Permissions: admin')
+for locale in de_DE fr_FR fi; do
+    case "$locale" in
+        de_DE) button='Öffentliche Website aktualisieren' ;;
+        fr_FR) button='Actualiser le site public' ;;
+        fi) button='Rakenna julkinen sivusto' ;;
+    esac
+    curl -fsS "${admin[@]}" "$origin/wp-admin/index.php?test_locale=$locale" > "$work/locale-dashboard"
+    grep -Fq "value=\"$button\"" "$work/locale-dashboard"
+done
 for screen in index plugins themes profile options-general update-core post-new plugin-install theme-install; do
     curl -fsS "${admin[@]}" "$origin/wp-admin/$screen.php" > "$work/$screen"
 done
@@ -107,7 +121,7 @@ curl -fsS "${admin[@]}" -d 'action=query-themes&request%5Bsearch%5D=calendar' "$
 grep -Fxq '/themes/info/1.2/' "$requests"
 # Exercise WordPress's AJAX installer, TLS and the packaged Powerbox proxy.
 # Stand in for the Sandstorm bridge after a download-origin grant.
-sqlite3 "$root/var/powerboxproxy.sqlite" "INSERT INTO powerbox_proxy_tokens VALUES ('https://downloads.wordpress.org','fixture-grant')"
+"${sqlite[@]}" "$root/var/powerboxproxy.sqlite" "INSERT INTO powerbox_proxy_tokens VALUES ('https://downloads.wordpress.org','fixture-grant')"
 python3 - "$work/bridge-ready" <<'GATEWAY' &
 import sys
 from pathlib import Path
@@ -169,7 +183,7 @@ Path(sys.argv[1]).write_bytes(b'\x89PNG\r\n\x1a\n'
     + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 IMAGE
 media_endpoint="$origin/wp-json/wp/v2/media?_embed=wp%3Afeaturedmedia&_locale=user"
-if [[ -z $(sqlite3 "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='permalink_structure'") ]]; then
+if [[ -z $("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='permalink_structure'") ]]; then
     media_endpoint="$origin/?rest_route=/wp/v2/media&_embed=wp%3Afeaturedmedia&_locale=user"
 fi
 for transfer in length chunked; do
@@ -193,7 +207,7 @@ MEDIA
     curl -fsS "$origin$media_path" -o "$work/downloaded.png"
     cmp "$work/image.png" "$work/downloaded.png"
 done
-target_id=$(sqlite3 "$root/var/wordpress/site.sqlite" "SELECT ID FROM wp_posts WHERE post_type='post' AND post_status='publish' ORDER BY ID LIMIT 1;")
+target_id=$("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "SELECT ID FROM wp_posts WHERE post_type='post' AND post_status='publish' ORDER BY ID LIMIT 1;")
 python3 - "$target_id" "$media_path" > "$work/post-input" <<'POST'
 import json, sys
 base = 'https://previous-editor.example.test'
@@ -454,12 +468,12 @@ assert url.hostname == 'published.example.test'
 assert 'Automatically refreshed post' in (Path(sys.argv[2]) / url.path.strip('/') / 'index.html').read_text()
 PYREFRESH
 # Exercise export-only routing even when no legacy fixture is supplied.
-sqlite3 "$root/var/wordpress/site.sqlite" "UPDATE wp_options SET option_value='' WHERE option_name='permalink_structure';"
+"${sqlite[@]}" "$root/var/wordpress/site.sqlite" "UPDATE wp_options SET option_value='' WHERE option_name='permalink_structure';"
 curl -fsS "${identity[@]}" -H 'X-Sandstorm-Permissions: admin' -d action=generate_static -d "_wpnonce=$publish_nonce" "$origin/wp-admin/admin-post.php" -o /dev/null
 grep -Fq "postid-$post_id" "$root/var/www/$post_id/index.html"
 read_editor_post | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["link"] == "https://published.example.test/%s/" % p["id"]'
 grep -Fq "https://published.example.test/$post_id/" "$root/var/www/feed/index.html"
-[[ -z $(sqlite3 "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='permalink_structure'") ]]
+[[ -z $("${sqlite[@]}" "$root/var/wordpress/site.sqlite" "SELECT option_value FROM wp_options WHERE option_name='permalink_structure'") ]]
 # Save through the dashboard form and exercise both public origins.
 domain_nonce=$(sed -n 's/.*name="sandstorm_domain_nonce" value="\([^"]*\)".*/\1/p' "$work/dashboard")
 test -n "$domain_nonce"

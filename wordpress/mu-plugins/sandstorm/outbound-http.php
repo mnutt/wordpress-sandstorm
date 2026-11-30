@@ -31,7 +31,7 @@ function sandstorm_directory_request_allowed($path) {
 add_filter('pre_http_request', function ($response, $args, $url) {
     if ($response === false && wp_parse_url($url, PHP_URL_HOST) === 'api.wordpress.org'
         && !sandstorm_directory_request_allowed(wp_parse_url($url, PHP_URL_PATH) ?? '/')) {
-        return new WP_Error('sandstorm_offline', 'Automatic WordPress.org requests are disabled in this grain.');
+        return new WP_Error('sandstorm_offline', __('Automatic WordPress.org requests are disabled in this grain.', 'sandstorm-integration'));
     }
     return $response;
 }, 10, 3);
@@ -50,12 +50,14 @@ function sandstorm_installer_landing() {
     if (!current_user_can("install_$type")) {
         return; // Core handles the permission error.
     }
+    $browse = $plugin ? __('Browse WordPress.org plugins', 'sandstorm-integration')
+        : __('Browse WordPress.org themes', 'sandstorm-integration');
     global $title, $parent_file;
     $title = $plugin ? __('Add Plugins') : __('Add Themes');
     $parent_file = $plugin ? 'plugins.php' : 'themes.php';
     require ABSPATH . 'wp-admin/admin-header.php';
     echo '<div class="wrap show-upload-view"><h1>' . esc_html($title) . '</h1><p><a class="button" href="' .
-        esc_url(self_admin_url($catalog)) . '">Browse WordPress.org ' . esc_html($type) . '</a></p>';
+        esc_url(self_admin_url($catalog)) . '">' . esc_html($browse) . '</a></p>';
     if (current_user_can("upload_$type")) {
         if ($plugin) {
             require_once ABSPATH . 'wp-admin/includes/plugin-install.php';

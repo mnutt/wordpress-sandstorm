@@ -60,7 +60,7 @@ add_action('set_current_user', function () {
 });
 function auth_redirect() {
     if (!is_user_logged_in()) {
-        wp_die('This page requires a Sandstorm sharing permission.', '', ['response' => 403]);
+        wp_die(esc_html__('This page requires a Sandstorm sharing permission.', 'sandstorm-integration'), '', ['response' => 403]);
     }
 }
 
