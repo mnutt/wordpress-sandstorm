@@ -1,82 +1,10 @@
-## 7.1.5 (package 45)
-- Show when the current public snapshot was generated and remove Site Health Status from the dashboard.
-
-## 7.1.5 (package 44)
-- Open the WordPress dashboard when visiting the grain root.
-
-## 7.1.5 (package 43)
-- Preserve publishing consent on legacy upgrades, verify published pages during export, report publication errors and missing assets, and recover from incompatible legacy themes.
-
-## 7.1.5 (package 42)
-- Place public site generation and domain settings at the top of the right dashboard column by default, and add spacing above Save Changes.
-
-## 7.1.5 (package 41)
-- Split public site generation and domain settings into high-priority dashboard widgets. Publishing a new post, switching themes, and saving theme changes also refresh an existing snapshot.
-
-## 7.1.5 (package 40)
-- Choose a custom publishing domain in the dashboard and use it for public links and snapshot feeds.
-
-## 7.1.5 (package 39)
-- Restore WordPress admin asset bundling and remove package-level gzip for scripts and stylesheets.
-
-## 7.1.5 (package 38)
-- Precompress packaged WordPress core and integration scripts and styles, and serve admin assets directly from nginx.
-
-## 7.1.5 (package 37)
-- Precompress TinyMCE at build time so nginx sends its compressed content length.
-
-## 7.1.5 (package 36)
-- Log nginx request duration and response size for static WordPress core scripts and stylesheets in the grain log.
-
-## 7.1.5 (package 35)
-- Compress WordPress core JavaScript and stylesheets during transfer to speed up the first editor load.
-
-## 7.1.5 (package 34)
-- Restore editor and other query-bearing grain URLs when reloading Sandstorm.
-
-## 7.1.5 (package 33)
-- Fix media uploads when nginx buffers request bodies in the Sandstorm sandbox.
-
-## 7.1.5 (package 32)
-- Refresh an existing public snapshot in the background after a published post or page is edited, unpublished, or deleted.
-
-## 7.1.5 (package 31)
-- Use the last exported post or page as its canonical link in WordPress. Keep previews private and show Preview before the first export.
-
-## 7.1.5 (package 30)
-- Keep the Sandstorm grain URL in sync with WordPress pages, editor routes, queries and fragments.
-
-## 7.1.5 (package 29)
-- Download official plugin and theme ZIP files through Powerbox in grains without public DNS.
-
-## 7.1.5 (package 28)
-- Publish internal links, media and feed addresses on the public site, including sites using Plain permalinks. Remove WordPress password controls from profiles.
-
-## 7.1.5 (package 27)
-- Omit the bundled Akismet anti-spam plugin from new grains.
-
-## 7.1.5 (package 26)
-- Keep routine admin screens and local ZIP uploads offline. Open the WordPress.org directory or choose Check again to request access deliberately.
-
-## 7.1.5 (package 25)
-- Remove WordPress logout controls from the toolbar, comment forms, profile screens, widgets, and Login/out blocks.
-
-## 7.1.5 (package 24)
-- Add “View public site” to the site-name menu on the grain front page and dashboard.
-
-## 7.1.5 (package 23)
-- Start PHP-FPM without creating a named pipe and send rebuild diagnostics to the grain log.
-
-## 7.1.5 (package 22)
-- Open the published Sandstorm site from WordPress admin and block editor site links.
-
-## 7.1.5 (package 21)
-- Support public site rebuilds on filesystems without directory exchange. Show rebuild results in the dashboard and forward PHP-FPM and export diagnostics to the grain log.
-
-## 7.1.5
-- Update WordPress from 4.9.8 to 7.1.5, with PHP 8.4 and a maintained SQLite driver.
-- Migrate a copy of the legacy database on startup. Legacy plugins remain installed and start inactive.
-
+## v2026.11.30 (7.1.5)
+- Upgrade WordPress from 4.9.8 to 7.1.5 with PHP 8.4 and an updated SQLite driver.
+- Migrate a copy of each legacy site's database and preserve its uploads, themes, and plugins. Legacy plugins start inactive. If the active theme cannot render the homepage, the grain uses a bundled theme.
+- Editor links support reloading and deep linking. “View public site” opens the published snapshot.
+- Generate the first public snapshot from the dashboard. Published post and page changes, theme switches, and theme edits then trigger automatic rebuilds. The dashboard shows the last generation time and any errors.
+- Choose the default Sandstorm address or a custom domain for public links and feeds.
+- Keep routine dashboard visits offline. Installing from the WordPress.org plugin or theme directory uses Sandstorm Powerbox access on request.
 ## v2023.03.02 (4.9.8)
 - Fix certificate error when downloading plugins and theme updates.
 ## v2023.02.22 (4.9.8)
