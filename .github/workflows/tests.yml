@@ -1,0 +1,37 @@
+name: Tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  routing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test editor deep links
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node tests/grain-routing.cjs
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the Debian 13 package
+        # The test unpacks the SPK and starts its launcher inside a chroot
+        # with private PID, network and mount namespaces.
+        run: |
+          docker run --rm --cap-add=SYS_ADMIN --cap-add=NET_ADMIN \
+            --security-opt apparmor=unconfined --security-opt seccomp=unconfined \
+            -v "$GITHUB_WORKSPACE:/opt/app" -w /opt/app \
+            debian:trixie bash tests/ci-package.sh

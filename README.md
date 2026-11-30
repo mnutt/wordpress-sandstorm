@@ -31,3 +31,7 @@ The migration keeps post IDs, author accounts and site settings in the database.
 A failed migration stops startup. Check the grain log and restore a backup if needed. When the database migration version changes, the launcher stages the current database again. Rolling back to an older grain backup also rolls back edits made since that backup.
 
 To smoke-test the files shipped in an SPK, run `sudo tests/grain-smoke.sh wordpress-dev.spk` from `/opt/app` inside the build VM. Pass the extracted legacy grain's `/var` directory as a second argument to exercise migration and compare its posts with the upgraded database. The test works on a temporary copy and exercises the editor, sharing permissions and public snapshot without installing the SPK on a server.
+
+## Automated tests
+
+GitHub Actions runs the Chromium deep-link test and builds a test-signed SPK on every push and pull request. The package job exercises a fresh grain and migrates a synthetic WordPress 4.x SQLite database with an incompatible theme. Both paths run the editor, permissions, media and static publishing checks. The workflow needs no signing secrets or running Sandstorm server.
