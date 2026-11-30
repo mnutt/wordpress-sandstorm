@@ -8,7 +8,7 @@ while sleep 2; do
         mv -T "$queue" "$active"
     fi
     [[ -f $active ]] || continue
-    if /opt/app/publish-it.sh "$(cat "$active")" --queued; then
+    if /opt/app/publishing/publish.sh "$(cat "$active")" --queued; then
         rm -f "$active"
     else
         echo 'Automatic public site rebuild failed. The request will be retried.' >&2

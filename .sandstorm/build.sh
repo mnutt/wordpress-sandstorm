@@ -27,10 +27,10 @@ fetch https://codeload.github.com/sandstorm-org/powerbox-http-proxy/tar.gz/3ee79
 stage=$(mktemp -d build/wordpress.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 tar xzf .sandstorm/caches/wordpress-7.1.5.tar.gz -C "$stage" --strip-components=1
-patch -d "$stage" -p1 < .sandstorm/sandstorm-session-ui.patch
-patch -d "$stage" -p1 < .sandstorm/package-downloads.patch
-python3 .sandstorm/bridge-headers.py "$stage"
-python3 .sandstorm/public-site-links.py "$stage"
+patch -d "$stage" -p1 < .sandstorm/patches/sandstorm-session-ui.patch
+patch -d "$stage" -p1 < .sandstorm/patches/package-downloads.patch
+python3 .sandstorm/patches/bridge-headers.py "$stage"
+python3 .sandstorm/patches/public-site-links.py "$stage"
 unzip -q .sandstorm/caches/sqlite-3.1.0.zip -d "$stage"
 # The public snapshot cannot accept comments for Akismet to moderate.
 rm -rf "$stage/wp-content/plugins/akismet"
@@ -39,14 +39,14 @@ mkdir "$stage/wp-content"
 for dir in plugins themes uploads languages upgrade upgrade-temp-backup; do
     ln -s "/var/wordpress/wp-content/$dir" "$stage/wp-content/$dir"
 done
-ln -s /opt/app/read-only-plugins/mu-plugins "$stage/wp-content/mu-plugins"
-ln -s /opt/app/wp-config.php "$stage/wp-config.php"
-ln -s /opt/app/integration/db.php "$stage/wp-content/db.php"
+ln -s /opt/app/wordpress/mu-plugins "$stage/wp-content/mu-plugins"
+ln -s /opt/app/wordpress/wp-config.php "$stage/wp-config.php"
+ln -s /opt/app/wordpress/db.php "$stage/wp-content/db.php"
 mkdir -p build/proxy-source
 tar xzf .sandstorm/caches/powerbox-http-proxy.tar.gz -C build/proxy-source --strip-components=1
 (cd build/proxy-source && go build -trimpath -o ../powerbox-http-proxy .)
 gcc -O2 -Wall -Wextra -Werror -fPIC -shared .sandstorm/nginx-file-writes.c -o build/nginx-file-writes.so
-cp integration/powerbox.js integration/grain-path.js integration/grain-route.html "$stage/"
+cp runtime/browser/powerbox.js runtime/browser/grain-path.js runtime/browser/grain-route.html "$stage/"
 rm -rf build/wordpress
 mv "$stage" build/wordpress
 python3 .sandstorm/runtime-files.py

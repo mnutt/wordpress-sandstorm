@@ -5,7 +5,7 @@ cd /opt/app
 root=/var/wordpress
 content=$root/wp-content
 db=$root/site.sqlite
-source integration/publication-storage.sh
+source publishing/publication-storage.sh
 recover_publication
 mkdir -p "$content"/{themes,plugins,uploads,languages,upgrade,upgrade-temp-backup} /var/www /var/lib/nginx /var/lib/php/sessions /var/log/nginx /var/run /var/certificates
 if [[ ! -f $root/secret ]]; then
@@ -41,17 +41,17 @@ if [[ ! -f $db || $(cat "$root/package-version" 2>/dev/null || true) != "$versio
     if [[ $mode != new ]]; then
         sqlite3 -readonly "$source_db" ".backup '$stage/site.sqlite'"
     fi
-    WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 integration/initialize.php "$mode"
+    WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 runtime/initialize.php "$mode"
     test -f "$stage/initialized"
     if [[ $mode == legacy ]]; then
         probe_theme() {
-            WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 integration/probe-theme.php >/dev/null && [[ -f $stage/theme-ready ]]
+            WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 runtime/probe-theme.php >/dev/null && [[ -f $stage/theme-ready ]]
         }
         if ! probe_theme; then
             echo 'Legacy theme failed its homepage check. Activating a clean bundled recovery theme.' >&2
             recovery=$(mktemp -d "$content/themes/sandstorm-recovery-XXXXXX")
             cp -R build/wordpress/default-content/themes/twentytwentyfive/. "$recovery/"
-            WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 integration/initialize.php recover-theme "${recovery##*/}"
+            WORDPRESS_STAGING_DB="$stage/site.sqlite" php8.4 runtime/initialize.php recover-theme "${recovery##*/}"
             probe_theme
         fi
     fi
@@ -63,7 +63,7 @@ if [[ ! -f $db || $(cat "$root/package-version" 2>/dev/null || true) != "$versio
     rm -rf "$stage"
     trap - EXIT
     if [[ -s /var/www/index.html && ! -f /var/www/.sandstorm-published ]]; then
-        php8.4 integration/snapshot-posts.php /var/www --migrate
+        php8.4 publishing/snapshot-posts.php /var/www --migrate
     fi
     echo "$version" > "$root/package-version"
 fi
@@ -81,7 +81,7 @@ done
 test -s "$CA_CERT_PATH"
 rm -f /var/run/wordpress-fpm.sock
 # Keep FPM on the supervisor's stderr even when it is not a terminal.
-/usr/sbin/php-fpm8.4 -F -O -y /opt/app/integration/php-fpm.conf &
+/usr/sbin/php-fpm8.4 -F -O -y /opt/app/runtime/php-fpm.conf &
 fpm=$!
 for ((i=0; i<200; i++)); do
     [[ -S /var/run/wordpress-fpm.sock ]] && break
@@ -89,7 +89,7 @@ for ((i=0; i<200; i++)); do
     sleep 0.1
 done
 test -S /var/run/wordpress-fpm.sock
-LD_PRELOAD=/opt/app/build/nginx-file-writes.so /usr/sbin/nginx -c /opt/app/integration/nginx.conf -g 'daemon off;' &
-/bin/bash integration/publication-worker.sh &
+LD_PRELOAD=/opt/app/build/nginx-file-writes.so /usr/sbin/nginx -c /opt/app/runtime/nginx.conf -g 'daemon off;' &
+/bin/bash publishing/publication-worker.sh &
 wait -n
 exit 1

@@ -3,9 +3,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const integration = path.join(__dirname, '..', 'integration');
-const script = fs.readFileSync(path.join(integration, 'grain-path.js'), 'utf8');
-const relay = fs.readFileSync(path.join(integration, 'grain-route.html'), 'utf8');
+const browserAssets = path.join(__dirname, '..', 'runtime', 'browser');
+const script = fs.readFileSync(path.join(browserAssets, 'grain-path.js'), 'utf8');
+const relay = fs.readFileSync(path.join(browserAssets, 'grain-route.html'), 'utf8');
 const http = require('node:http');
 const editor = '/wp-admin/post.php?post=6&action=edit';
 

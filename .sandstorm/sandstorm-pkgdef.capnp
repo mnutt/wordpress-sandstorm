@@ -93,8 +93,8 @@ const pkgdef :Spk.PackageDefinition = (
   alwaysInclude = [
     "sandstorm-manifest", "sandstorm-http-bridge", "sandstorm-http-bridge-config",
     "opt/app/build/wordpress", "opt/app/build/powerbox-http-proxy", "opt/app/build/nginx-file-writes.so",
-    "opt/app/.sandstorm/launcher.sh", "opt/app/integration", "opt/app/wp-config.php",
-    "opt/app/publish-it.sh", "opt/app/read-only-plugins/mu-plugins", "opt/app/.sandstorm/utils/get-public-id",
+    "opt/app/.sandstorm/launcher.sh", "opt/app/publishing", "opt/app/runtime",
+    "opt/app/wordpress", "opt/app/.sandstorm/utils/get-public-id",
     "etc/hosts", "etc/passwd", "etc/nginx/mime.types", "etc/nginx/fastcgi.conf",
     "etc/ssl/certs/ca-certificates.crt", "usr/share/zoneinfo",
   ],

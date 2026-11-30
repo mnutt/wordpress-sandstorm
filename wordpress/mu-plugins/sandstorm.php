@@ -521,7 +521,7 @@ add_action('admin_post_generate_static', function () {
         wp_die('Sandstorm could not provide the public address for the snapshot. Reopen the grain and try again.', '', ['response' => 503]);
     }
     sandstorm_remember_editor_address();
-    $stream = popen('/opt/app/publish-it.sh ' . escapeshellarg($info['autoUrl']) . ' 2>&1', 'r');
+    $stream = popen('/opt/app/publishing/publish.sh ' . escapeshellarg($info['autoUrl']) . ' 2>&1', 'r');
     if (!$stream) {
         wp_die('Could not start the public site rebuild.', '', ['response' => 500]);
     }
@@ -660,7 +660,7 @@ if (SANDSTORM_EXPORTING) {
     }
     add_action('template_redirect', function () {
         global $wpdb;
-        require_once '/opt/app/integration/snapshot-urls.php';
+        require_once '/opt/app/publishing/snapshot-urls.php';
         $sources = $wpdb->get_col($wpdb->prepare(
             "SELECT option_value FROM $wpdb->options WHERE option_name LIKE %s OR option_name IN ('home','siteurl')",
             $wpdb->esc_like('sandstorm_editor_url_') . '%'

@@ -73,7 +73,7 @@ if [[ -f $root/var/wordpress/wp-content/themes/incompatible-fixture/functions.ph
 fi
 identity=(-H 'X-Sandstorm-User-Id: 1234567890abcdef1234567890abcdef' -H 'X-Sandstorm-Username: Test')
 # Observe requests that the production filters would pass to the proxy, without using the network.
-cat > "$root/opt/app/read-only-plugins/mu-plugins/observe-directory.php" <<'PHP'
+cat > "$root/opt/app/wordpress/mu-plugins/observe-directory.php" <<'PHP'
 <?php
 add_filter('pre_http_request', function ($response, $args, $url) {
     if ($response !== false || wp_parse_url($url, PHP_URL_HOST) !== 'api.wordpress.org') {
@@ -374,7 +374,7 @@ fi
 # Existing installations can recover the same URLs from WordPress body classes.
 cp -a "$root/var/www" "$root/tmp/pre-index-snapshot"
 rm "$root/tmp/pre-index-snapshot/.sandstorm-posts.json" "$root/tmp/pre-index-snapshot/.sandstorm-published"
-"${run[@]}" php8.4 /opt/app/integration/snapshot-posts.php /tmp/pre-index-snapshot --migrate
+"${run[@]}" php8.4 /opt/app/publishing/snapshot-posts.php /tmp/pre-index-snapshot --migrate
 test -f "$root/tmp/pre-index-snapshot/.sandstorm-published"
 python3 - "$post_id" "$root/var/www/.sandstorm-posts.json" "$root/tmp/pre-index-snapshot/.sandstorm-posts.json" <<'PYINDEX'
 import json, sys
@@ -547,7 +547,7 @@ wait_for_snapshot_text "$post_id/index.html" 'Post with missing photo'
 test ! -e "$root/var/www/$page_file"
 # Fail a required page even with a nominally successful but incomplete theme response.
 generated=$(date -u -r "$root/var/www/index.html" '+%Y-%m-%dT%H:%M:%S+00:00')
-cat > "$root/opt/app/read-only-plugins/mu-plugins/render-error.php" <<PHP
+cat > "$root/opt/app/wordpress/mu-plugins/render-error.php" <<PHP
 <?php
 add_action('template_redirect', function () {
     if (SANDSTORM_EXPORTING && is_single($post_id)) { echo 'Incomplete page'; exit; }
